@@ -11,6 +11,7 @@ The `world-class-foundation` branch includes:
 - Supabase email/password sign-up and sign-in, secure device session storage, token refresh, and authenticated AI requests.
 - Supabase user-token verification and an atomic, persistent daily quota check (20 requests per user per UTC day).
 - Android share-intent integration for receiving shared text and sharing generated replies. Native share-intent behavior requires a custom development/preview build and device testing; Expo Go alone cannot validate it.
+- A web-specific share-intent fallback keeps the browser build independent of the native-only share module. Incoming share-to-app is Android-only in this release; iOS share extension is intentionally disabled.
 
 ## Mobile setup
 
@@ -18,7 +19,7 @@ The `world-class-foundation` branch includes:
 2. Create a local `.env` from `.env.example`.
 3. Set `EXPO_PUBLIC_API_URL` to the deployed backend origin only (no `/api/generate` suffix).
 4. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to values from the dedicated SnapReply Supabase project.
-5. Run `npx expo-doctor` after dependency changes and use an Expo Go version compatible with the Expo SDK in `package.json`.
+5. Run `npx expo-doctor` after dependency changes and use an Expo Go version compatible with the Expo SDK in `package.json`. Android share-intent testing requires an EAS/custom development build, not Expo Go.
 
 ## Backend environment variables
 
