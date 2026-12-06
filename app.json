@@ -10,6 +10,10 @@
     },
     "web": {
       "bundler": "metro"
-    }
+    },
+    "scheme": "snapreplyai",
+    "plugins": [
+      "expo-share-intent"
+    ]
   }
 }
