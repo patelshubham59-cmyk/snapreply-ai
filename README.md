@@ -4,44 +4,46 @@ SnapReply AI is an Expo mobile app for writing replies, understanding messages, 
 
 ## Current development branch
 
-The `world-class-foundation` branch contains:
-- A refreshed mobile interface with four working interaction flows.
-- Loading, validation, empty-state, error, and copy-result handling.
-- A server-side Vercel function at `/api/generate` that keeps the AI provider key off the mobile device.
+The `world-class-foundation` branch includes:
+- A refreshed mobile interface with four interaction modes.
+- Loading, validation, error, and copy-result handling.
+- A Vercel server-side AI endpoint; provider secrets never belong in the mobile app.
+- Supabase user-token verification and an atomic, persistent daily quota check (20 requests per user by default).
 
 ## Mobile setup
 
-1. Install the project dependencies with `npm install`.
-2. Create a local `.env` file using `.env.example`.
-3. Set `EXPO_PUBLIC_API_URL` to the origin of the deployed backend (do not add `/api/generate` to the value).
-4. Run `npx expo start` and open the app with a compatible Expo Go version.
+1. Install dependencies with `npm install`.
+2. Create a local `.env` from `.env.example`.
+3. Set `EXPO_PUBLIC_API_URL` to the deployed backend origin only (no `/api/generate` suffix).
+4. Run `npx expo start` with a compatible Expo Go version.
 
-The Expo SDK, React, and React Native versions must remain aligned. Run `npx expo-doctor` after dependency changes.
+Run `npx expo-doctor` after dependency changes and keep Expo, React, and React Native versions aligned.
 
-## Backend setup
+## Backend environment variables
 
-Deploy this repository to Vercel, then set these server-side environment variables:
-- `OPENAI_API_KEY`: secret provider key. Add this only in Vercel, never in Expo or a client-side environment variable.
+Configure these on the Vercel server project:
+- `OPENAI_API_KEY`: provider secret; never put it in Expo or GitHub.
 - `OPENAI_MODEL`: optional; defaults to `gpt-4o-mini`.
+- `SUPABASE_URL`: dedicated SnapReply Supabase project URL.
+- `SUPABASE_PUBLISHABLE_KEY`: Supabase publishable/anon key, used only to verify user sessions.
+- `SUPABASE_SECRET_KEY`: Supabase secret/service-role key; server-side only, never expose to the app.
 
-The mobile app reads `EXPO_PUBLIC_API_URL` at build/start time. Point it to the deployed Vercel origin.
+The app must send a valid Supabase access token in the `Authorization: Bearer` header before generation will work. The current mobile UI still needs its sign-in flow and token wiring; until that is implemented, generation will correctly return an authentication error.
 
-## Important production requirements
+## Database migration
 
-The generation endpoint is an initial integration, not yet ready for public launch. Before enabling public traffic, add:
-- Supabase authentication and server-side user verification.
-- Persistent per-user and per-IP rate limits / usage quotas.
-- Abuse monitoring, spend limits, and privacy/retention policy.
-- Automated tests and a verified deployment.
-- Secure account, history, subscription, and payment flows before monetization.
+Apply `supabase/migrations/202612060001_snapreply_daily_quota.sql` to a dedicated SnapReply Supabase project. It creates a private per-user daily usage table and a service-role-only RPC. The quota is 20 successful generation attempts per UTC day. The function fails closed if the quota service is unavailable.
 
-Never commit API keys, service-role keys, payment secrets, or real user messages to the repository.
+Do not run this migration against the separate FilmForge project unless you explicitly decide to share the projects.
 
-## Planned next milestones
+## Before public launch
 
-1. Connect and test the secure AI backend.
-2. Add authentication and private saved history.
-3. Add usage quotas and abuse protection.
-4. Add screenshot OCR with explicit user consent.
-5. Add billing only after usage tracking and security are in place.
-6. Complete Android device testing and release preparation.
+This is still a development build, not a production-ready public service. Before enabling public traffic:
+- Complete and test Supabase sign-in, sign-out, session refresh, and secure token storage in the mobile app.
+- Add per-IP abuse controls and monitoring in addition to per-user quotas.
+- Configure provider spend alerts/limits and test quota enforcement.
+- Publish a privacy and retention policy; avoid storing message content unless users explicitly choose to save it.
+- Add automated tests, verify a deployment, and complete Android device testing.
+- Implement secure account, history, subscription, and payment flows before monetization.
+
+Never commit API keys, Supabase secret keys, payment secrets, or real user messages.
