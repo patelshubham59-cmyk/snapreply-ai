@@ -34,7 +34,7 @@ The mobile app uses `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISH
 
 ## Database migration
 
-Apply `supabase/migrations/202612060001_snapreply_daily_quota.sql` once to a dedicated SnapReply Supabase project. It creates a private per-user daily usage table and a service-role-only RPC. The quota is 20 requests per user per UTC day. Each request accepted by the quota check consumes a slot, including requests where the upstream AI provider later fails. The function fails closed if the quota service is unavailable.
+Apply the migrations in timestamp order to the dedicated SnapReply Supabase project. `20261206053550_snapreply_daily_quota.sql` creates the initial quota table; `20261206093000_snapreply_quota_private_schema.sql` moves the existing table and its usage rows into the private schema and restricts the RPC to service_role. The quota is 20 requests per user per UTC day. Each request accepted by the quota check consumes a slot, including requests where the upstream AI provider later fails. The function fails closed if the quota service is unavailable.
 
 Do not run this migration against the separate FilmForge project unless you explicitly decide to share the projects.
 
