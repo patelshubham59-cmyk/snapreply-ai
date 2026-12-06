@@ -8,9 +8,6 @@
     "android": {
       "package": "com.shubham.snapreplyai"
     },
-    "plugins": [
-      "expo-clipboard"
-    ],
     "web": {
       "bundler": "metro"
     }
