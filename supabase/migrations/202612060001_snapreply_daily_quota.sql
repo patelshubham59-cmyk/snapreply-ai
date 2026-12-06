@@ -1,7 +1,7 @@
 -- SnapReply AI: private, service-role-only daily usage counter.
 -- Apply this migration only to the dedicated SnapReply Supabase project.
--- The SECURITY DEFINER function is owned by the migration role and accesses
--- the private table without exposing the table to client roles.
+-- The quota RPC runs as service_role (SECURITY INVOKER); only that role can
+-- access the private table or execute the RPC.
 
 create schema if not exists private;
 
@@ -14,7 +14,9 @@ create table if not exists private.snapreply_daily_usage (
 
 alter table private.snapreply_daily_usage enable row level security;
 revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to service_role;
 revoke all on table private.snapreply_daily_usage from public, anon, authenticated;
+grant select, insert, update, delete on table private.snapreply_daily_usage to service_role;
 
 create or replace function public.consume_snapreply_quota(
   p_user_id uuid,
@@ -22,7 +24,7 @@ create or replace function public.consume_snapreply_quota(
 )
 returns boolean
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
