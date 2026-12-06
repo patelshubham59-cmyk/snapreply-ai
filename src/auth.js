@@ -28,8 +28,9 @@ async function authRequest(path, body) {
 
 async function saveSession(session) {
   if (!session || !session.access_token || !session.refresh_token) return null;
-  await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session));
-  return session;
+  const stored = { ...session, expires_at: session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600) };
+  await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(stored));
+  return stored;
 }
 
 export async function signUp(email, password) {
