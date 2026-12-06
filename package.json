@@ -6,7 +6,8 @@
     "start": "expo start",
     "android": "expo start --android",
     "web": "expo start --web",
-    "build:web": "expo export --platform web"
+    "build:web": "expo export --platform web",
+    "test": "node --test"
   },
   "dependencies": {
     "expo": "~54.0.0",
