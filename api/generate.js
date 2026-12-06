@@ -68,7 +68,7 @@ module.exports = async function handler(req, res) {
   if (message.length > 4000) return send(res, 413, { error: "Message is too long. Maximum is 4,000 characters." });
   if (mode === "translate" && !targetLanguage) return send(res, 400, { error: "Enter a target language." });
 
-  const gatewayKey = process.env.AI_GATEWAY_API_KEY;
+  const gatewayKey = process.env.GROQ_API_KEY;
   if (!gatewayKey) return send(res, 503, { error: "AI service is not configured yet." });
 
   try {
@@ -87,14 +87,14 @@ module.exports = async function handler(req, res) {
   };
 
   try {
-    const upstream = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+    const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: "Bearer " + gatewayKey,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: process.env.AI_GATEWAY_MODEL || "google/gemini-2.5-flash-lite",
+        model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
         temperature: 0.5,
         max_tokens: 700,
         messages: [
