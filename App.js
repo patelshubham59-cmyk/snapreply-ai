@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, SafeAreaView, ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Share, Linking } from 'react-native';
-import { useShareIntent } from 'expo-share-intent';
+import { useShareIntent } from './src/shareIntent';
 import * as Clipboard from 'expo-clipboard';
 import { restoreSession, signIn, signOut, signUp } from './src/auth';
 
