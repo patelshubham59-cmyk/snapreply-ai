@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run build:web",
+  "buildCommand": "npm test && npx expo-doctor && npx expo prebuild --platform android --no-install --clean && npm run build:web",
   "outputDirectory": "dist",
   "installCommand": "npm install"
 }
