@@ -24,13 +24,19 @@ async function consumeQuota(userId) {
   const secret = process.env.SUPABASE_SECRET_KEY;
   if (!url || !secret) throw new Error("QUOTA_NOT_CONFIGURED");
 
+  const headers = {
+    apikey: secret,
+    "Content-Type": "application/json"
+  };
+  // New sb_secret_ keys are opaque API keys, not JWTs. Legacy service_role
+  // keys are JWTs and still need the Authorization header.
+  if (secret.startsWith("eyJ") && secret.split(".").length === 3) {
+    headers.Authorization = "Bearer " + secret;
+  }
+
   const response = await fetch(url.replace(/\/$/, "") + "/rest/v1/rpc/consume_snapreply_quota", {
     method: "POST",
-    headers: {
-      apikey: secret,
-      Authorization: "Bearer " + secret,
-      "Content-Type": "application/json"
-    },
+    headers,
     body: JSON.stringify({ p_user_id: userId, p_daily_limit: DAILY_LIMIT })
   });
   if (!response.ok) throw new Error("QUOTA_CHECK_FAILED");
