@@ -13,7 +13,13 @@
     },
     "scheme": "snapreplyai",
     "plugins": [
-      "expo-share-intent"
+      [
+        "expo-share-intent",
+        {
+          "disableIOS": true,
+          "androidIntentFilters": ["text/*"]
+        }
+      ]
     ],
     "ios": {
       "bundleIdentifier": "com.shubham.snapreplyai"
