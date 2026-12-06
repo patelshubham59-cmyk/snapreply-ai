@@ -1,4 +1,18 @@
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
+
+async function readStoredSession() {
+  if (Platform.OS === 'web') return window.localStorage.getItem(SESSION_KEY);
+  return SecureStore.getItemAsync(SESSION_KEY);
+}
+async function writeStoredSession(value) {
+  if (Platform.OS === 'web') { window.localStorage.setItem(SESSION_KEY, value); return; }
+  return SecureStore.setItemAsync(SESSION_KEY, value);
+}
+async function removeStoredSession() {
+  if (Platform.OS === 'web') { window.localStorage.removeItem(SESSION_KEY); return; }
+  return SecureStore.deleteItemAsync(SESSION_KEY);
+}
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -29,7 +43,7 @@ async function authRequest(path, body) {
 async function saveSession(session) {
   if (!session || !session.access_token || !session.refresh_token) return null;
   const stored = { ...session, expires_at: session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600) };
-  await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(stored));
+  await writeStoredSession(JSON.stringify(stored));
   return stored;
 }
 
@@ -47,10 +61,10 @@ export async function signIn(email, password) {
 }
 
 export async function restoreSession() {
-  const raw = await SecureStore.getItemAsync(SESSION_KEY);
+  const raw = await readStoredSession();
   if (!raw) return null;
   let session;
-  try { session = JSON.parse(raw); } catch { await SecureStore.deleteItemAsync(SESSION_KEY); return null; }
+  try { session = JSON.parse(raw); } catch { await removeStoredSession(); return null; }
   if (session.expires_at && session.expires_at * 1000 > Date.now() + 60000) return session;
   if (!session.refresh_token) { await signOut(); return null; }
   try {
