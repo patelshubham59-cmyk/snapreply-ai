@@ -1,0 +1,27 @@
+name: SnapReply CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, world-class-foundation]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check Expo dependencies
+        run: npx expo-doctor
+      - name: Generate Android native project
+        run: npx expo prebuild --platform android --no-install --clean
+      - name: Export web build
+        run: npm run build:web
