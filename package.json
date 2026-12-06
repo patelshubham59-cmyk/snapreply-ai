@@ -26,6 +26,7 @@
     "expo-linking": "$expo-linking",
     "expo-constants": "~18.0.14",
     "postcss": "8.5.34",
-    "image-size": "^2.0.3"
+    "image-size": "^2.0.3",
+    "tar": "8.0.2"
   }
 }
