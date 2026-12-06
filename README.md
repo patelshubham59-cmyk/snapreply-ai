@@ -9,7 +9,8 @@ The `world-class-foundation` branch includes:
 - Loading, validation, error, and copy-result handling.
 - A Vercel server-side AI endpoint; provider secrets never belong in the mobile app.
 - Supabase email/password sign-up and sign-in, secure device session storage, token refresh, and authenticated AI requests.
-- Supabase user-token verification and an atomic, persistent daily quota check (20 requests per user by default).
+- Supabase user-token verification and an atomic, persistent daily quota check (20 requests per user per UTC day).
+- Android share-intent integration for receiving shared text and sharing generated replies. Native share-intent behavior requires a custom development/preview build and device testing; Expo Go alone cannot validate it.
 
 ## Mobile setup
 
@@ -17,24 +18,22 @@ The `world-class-foundation` branch includes:
 2. Create a local `.env` from `.env.example`.
 3. Set `EXPO_PUBLIC_API_URL` to the deployed backend origin only (no `/api/generate` suffix).
 4. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to values from the dedicated SnapReply Supabase project.
-5. Install dependencies with `npx expo install expo-secure-store`, then run `npx expo start` with a compatible Expo Go version.
-
-Run `npx expo-doctor` after dependency changes and keep Expo, React, and React Native versions aligned.
+5. Run `npx expo-doctor` after dependency changes and use an Expo Go version compatible with the Expo SDK in `package.json`.
 
 ## Backend environment variables
 
 Configure these on the Vercel server project:
-- `OPENAI_API_KEY`: provider secret; never put it in Expo or GitHub.
-- `OPENAI_MODEL`: optional; defaults to `gpt-4o-mini`.
+- `GROQ_API_KEY`: Groq provider secret; server-side only, never put it in Expo or GitHub.
+- `GROQ_MODEL`: optional Groq model name; defaults to `openai/gpt-oss-20b`.
 - `SUPABASE_URL`: dedicated SnapReply Supabase project URL.
-- `SUPABASE_PUBLISHABLE_KEY`: Supabase publishable/anon key, used only to verify user sessions.
+- `SUPABASE_PUBLISHABLE_KEY`: Supabase publishable/anon key, used to verify user sessions.
 - `SUPABASE_SECRET_KEY`: Supabase secret/service-role key; server-side only, never expose to the app.
 
-The mobile app now includes an email/password sign-in and sign-up screen, stores session tokens with Expo SecureStore, refreshes expired sessions, and sends the access token in the `Authorization: Bearer` header. Configure Supabase email confirmation according to your desired onboarding flow.
+The mobile app uses `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for sign-up and sign-in, stores session tokens with Expo SecureStore, refreshes expired sessions, and sends the access token in the `Authorization: Bearer` header. Configure Supabase email confirmation according to your desired onboarding flow.
 
 ## Database migration
 
-Apply `supabase/migrations/202612060001_snapreply_daily_quota.sql` to a dedicated SnapReply Supabase project. It creates a private per-user daily usage table and a service-role-only RPC. The quota is 20 successful generation attempts per UTC day. The function fails closed if the quota service is unavailable.
+Apply `supabase/migrations/202612060001_snapreply_daily_quota.sql` once to a dedicated SnapReply Supabase project. It creates a private per-user daily usage table and a service-role-only RPC. The quota is 20 requests per user per UTC day. Each request accepted by the quota check consumes a slot, including requests where the upstream AI provider later fails. The function fails closed if the quota service is unavailable.
 
 Do not run this migration against the separate FilmForge project unless you explicitly decide to share the projects.
 
