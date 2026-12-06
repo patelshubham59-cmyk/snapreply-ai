@@ -8,8 +8,21 @@
     "android": {
       "package": "com.shubham.snapreplyai"
     },
+    "web": {
+      "bundler": "metro"
+    },
+    "scheme": "snapreplyai",
     "plugins": [
-      "expo-clipboard"
-    ]
+      [
+        "expo-share-intent",
+        {
+          "disableIOS": true,
+          "androidIntentFilters": ["text/*"]
+        }
+      ]
+    ],
+    "ios": {
+      "bundleIdentifier": "com.shubham.snapreplyai"
+    }
   }
 }
