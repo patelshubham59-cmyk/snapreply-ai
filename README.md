@@ -8,6 +8,7 @@ The `world-class-foundation` branch includes:
 - A refreshed mobile interface with four interaction modes.
 - Loading, validation, error, and copy-result handling.
 - A Vercel server-side AI endpoint; provider secrets never belong in the mobile app.
+- Supabase email/password sign-up and sign-in, secure device session storage, token refresh, and authenticated AI requests.
 - Supabase user-token verification and an atomic, persistent daily quota check (20 requests per user by default).
 
 ## Mobile setup
@@ -15,7 +16,8 @@ The `world-class-foundation` branch includes:
 1. Install dependencies with `npm install`.
 2. Create a local `.env` from `.env.example`.
 3. Set `EXPO_PUBLIC_API_URL` to the deployed backend origin only (no `/api/generate` suffix).
-4. Run `npx expo start` with a compatible Expo Go version.
+4. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to values from the dedicated SnapReply Supabase project.
+5. Install dependencies with `npx expo install expo-secure-store`, then run `npx expo start` with a compatible Expo Go version.
 
 Run `npx expo-doctor` after dependency changes and keep Expo, React, and React Native versions aligned.
 
@@ -28,7 +30,7 @@ Configure these on the Vercel server project:
 - `SUPABASE_PUBLISHABLE_KEY`: Supabase publishable/anon key, used only to verify user sessions.
 - `SUPABASE_SECRET_KEY`: Supabase secret/service-role key; server-side only, never expose to the app.
 
-The app must send a valid Supabase access token in the `Authorization: Bearer` header before generation will work. The current mobile UI still needs its sign-in flow and token wiring; until that is implemented, generation will correctly return an authentication error.
+The mobile app now includes an email/password sign-in and sign-up screen, stores session tokens with Expo SecureStore, refreshes expired sessions, and sends the access token in the `Authorization: Bearer` header. Configure Supabase email confirmation according to your desired onboarding flow.
 
 ## Database migration
 
