@@ -77,8 +77,8 @@ export async function restoreSession() {
 }
 
 export async function signOut() {
-  const raw = await SecureStore.getItemAsync(SESSION_KEY);
-  await SecureStore.deleteItemAsync(SESSION_KEY);
+  const raw = await readStoredSession();
+  await removeStoredSession();
   if (!raw) return;
   try {
     const session = JSON.parse(raw);
