@@ -1,8 +1,40 @@
 const ALLOWED_MODES = new Set(["reply", "explain", "summarize", "translate"]);
 const ALLOWED_TONES = new Set(["Friendly", "Professional", "Casual", "Polite"]);
+const DAILY_LIMIT = 20;
 
 function send(res, status, body) {
   res.status(status).setHeader("Content-Type", "application/json").json(body);
+}
+
+async function verifyUser(token) {
+  const url = process.env.SUPABASE_URL;
+  const publicKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !publicKey) throw new Error("AUTH_NOT_CONFIGURED");
+
+  const response = await fetch(url.replace(/\/$/, "") + "/auth/v1/user", {
+    headers: { apikey: publicKey, Authorization: "Bearer " + token }
+  });
+  if (!response.ok) return null;
+  const user = await response.json().catch(() => null);
+  return user && typeof user.id === "string" ? user : null;
+}
+
+async function consumeQuota(userId) {
+  const url = process.env.SUPABASE_URL;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !secret) throw new Error("QUOTA_NOT_CONFIGURED");
+
+  const response = await fetch(url.replace(/\/$/, "") + "/rest/v1/rpc/consume_snapreply_quota", {
+    method: "POST",
+    headers: {
+      apikey: secret,
+      Authorization: "Bearer " + secret,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ p_user_id: userId, p_daily_limit: DAILY_LIMIT })
+  });
+  if (!response.ok) throw new Error("QUOTA_CHECK_FAILED");
+  return response.json();
 }
 
 module.exports = async function handler(req, res) {
@@ -11,8 +43,18 @@ module.exports = async function handler(req, res) {
     return send(res, 405, { error: "Method not allowed." });
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return send(res, 503, { error: "AI service is not configured yet." });
+  const authorization = req.headers.authorization || "";
+  const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!tokenMatch) return send(res, 401, { error: "Please sign in to use SnapReply AI." });
+
+  let user;
+  try {
+    user = await verifyUser(tokenMatch[1]);
+  } catch (error) {
+    console.error("Authentication configuration error:", error.message);
+    return send(res, 503, { error: "Sign-in service is not configured yet." });
+  }
+  if (!user) return send(res, 401, { error: "Your session is invalid or expired. Please sign in again." });
 
   const body = req.body || {};
   const mode = typeof body.mode === "string" ? body.mode : "";
@@ -25,6 +67,17 @@ module.exports = async function handler(req, res) {
   if (!message) return send(res, 400, { error: "Please enter a message." });
   if (message.length > 4000) return send(res, 413, { error: "Message is too long. Maximum is 4,000 characters." });
   if (mode === "translate" && !targetLanguage) return send(res, 400, { error: "Enter a target language." });
+
+  try {
+    const allowed = await consumeQuota(user.id);
+    if (allowed !== true) return send(res, 429, { error: "You've reached today's free limit of 20 AI requests. Please try again tomorrow." });
+  } catch (error) {
+    console.error("Usage quota check failed:", error.message);
+    return send(res, 503, { error: "Usage protection is temporarily unavailable. Please try again later." });
+  }
+
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return send(res, 503, { error: "AI service is not configured yet." });
 
   const instructions = {
     reply: "Write a suitable reply to the supplied message. Do not invent facts or claim the user has done something they have not.",
@@ -60,7 +113,7 @@ module.exports = async function handler(req, res) {
     if (typeof result !== "string" || !result.trim()) {
       return send(res, 502, { error: "The AI service returned an empty response. Please try again." });
     }
-    return send(res, 200, { result: result.trim() });
+    return send(res, 200, { result: result.trim(), remainingNote: "Daily free allowance: 20 requests." });
   } catch (error) {
     console.error("AI generation error:", error && error.message);
     return send(res, 500, { error: "Something went wrong. Please try again." });
