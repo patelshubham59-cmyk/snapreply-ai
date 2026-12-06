@@ -1,18 +1,20 @@
--- SnapReply AI: persistent per-user daily request quota.
--- Apply this migration to the dedicated SnapReply Supabase project.
--- Do not run it against the FilmForge project unless you explicitly choose to share them.
+-- SnapReply AI: private, service-role-only daily usage counter.
+-- Apply this migration only to the dedicated SnapReply Supabase project.
+-- The SECURITY DEFINER function is owned by the migration role and accesses
+-- the private table without exposing the table to client roles.
 
-create table if not exists public.snapreply_daily_usage (
+create schema if not exists private;
+
+create table if not exists private.snapreply_daily_usage (
   user_id uuid not null references auth.users(id) on delete cascade,
-  usage_date date not null default (timezone('utc', now()))::date,
+  usage_date date not null default (now() at time zone 'utc')::date,
   request_count integer not null default 0 check (request_count >= 0),
   primary key (user_id, usage_date)
 );
 
-alter table public.snapreply_daily_usage enable row level security;
-
-revoke all on table public.snapreply_daily_usage from anon, authenticated;
-grant select, insert, update, delete on table public.snapreply_daily_usage to service_role;
+alter table private.snapreply_daily_usage enable row level security;
+revoke all on schema private from public, anon, authenticated;
+revoke all on table private.snapreply_daily_usage from public, anon, authenticated;
 
 create or replace function public.consume_snapreply_quota(
   p_user_id uuid,
@@ -20,23 +22,22 @@ create or replace function public.consume_snapreply_quota(
 )
 returns boolean
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
   v_count integer;
-  v_today date := (timezone('utc', now()))::date;
 begin
   if p_user_id is null or p_daily_limit is null or p_daily_limit < 1 or p_daily_limit > 1000 then
     return false;
   end if;
 
-  insert into public.snapreply_daily_usage (user_id, usage_date, request_count)
-  values (p_user_id, v_today, 1)
+  insert into private.snapreply_daily_usage (user_id, usage_date, request_count)
+  values (p_user_id, (now() at time zone 'utc')::date, 1)
   on conflict (user_id, usage_date)
   do update
-    set request_count = public.snapreply_daily_usage.request_count + 1
-    where public.snapreply_daily_usage.request_count < p_daily_limit
+    set request_count = private.snapreply_daily_usage.request_count + 1
+    where private.snapreply_daily_usage.request_count < p_daily_limit
   returning request_count into v_count;
 
   return v_count is not null;
