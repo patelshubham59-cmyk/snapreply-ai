@@ -11,22 +11,19 @@
     "audit:report": "npm audit --json > /tmp/snapreply-npm-audit.json || true; node -e 'try { const a = require(\"/tmp/snapreply-npm-audit.json\"); for (const [name, v] of Object.entries(a.vulnerabilities || {})) if (v.severity === \"high\" || v.severity === \"critical\") console.log(\"NPM_AUDIT\", name, v.severity, \"range=\" + v.range, \"nodes=\" + (v.nodes || []).join(\",\"), \"via=\" + (v.via || []).map(x => typeof x === \"string\" ? x : x.name).join(\",\"), \"fix=\" + JSON.stringify(v.fixAvailable)); } catch (e) { console.log(\"NPM_AUDIT_REPORT_UNAVAILABLE\"); }'"
   },
   "dependencies": {
-    "expo": "~54.0.0",
-    "expo-clipboard": "~8.0.7",
-    "react": "19.1.0",
-    "react-native": "0.81.5",
-    "expo-secure-store": "~15.0.7",
-    "react-dom": "19.1.0",
-    "react-native-web": "~0.21.0",
-    "expo-share-intent": "5.0.0",
-    "expo-linking": "~8.0.8",
-    "expo-system-ui": "~6.0.8"
+    "expo": "^58.0.0",
+    "expo-clipboard": "~58.0.4",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "expo-secure-store": "~58.0.2",
+    "expo-constants": "~58.0.13",
+    "expo-system-ui": "~58.0.6",
+    "expo-linking": "~58.0.14",
+    "react-dom": "19.3.0",
+    "react-native-web": "~0.21.4",
+    "expo-share-intent": "^9.0.0"
   },
-  "overrides": {
-    "expo-linking": "$expo-linking",
-    "expo-constants": "~18.0.14",
-    "postcss": "8.5.34",
-    "image-size": "^2.0.3",
-    "tar": "8.0.2"
+  "engines": {
+    "node": "22.x"
   }
 }
