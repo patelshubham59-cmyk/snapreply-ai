@@ -4,7 +4,7 @@ SnapReply AI is an Expo mobile app for writing replies, understanding messages, 
 
 ## Current development branch
 
-The `world-class-foundation` branch includes:
+The `world-class-foundation` branch targets Expo SDK 58 / React Native 0.88.1 and includes:
 - A refreshed mobile interface with four interaction modes.
 - Loading, validation, error, and copy-result handling.
 - A Vercel server-side AI endpoint; provider secrets never belong in the mobile app.
