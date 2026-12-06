@@ -172,6 +172,7 @@ export default function App() {
           <Text style={s.eyebrow}>COMMUNICATE WITH CONFIDENCE</Text>
           <Text style={s.title}>Your messages.{ '\n' }<Text style={s.titleAccent}>Better responses.</Text></Text>
           <Text style={s.subtitle}>Write clearly, understand faster, and find the right words.</Text>
+          <View style={s.welcomeRow}><View><Text style={s.welcomeTitle}>Ready when you are</Text><Text style={s.welcomeSub}>Your personal communication copilot</Text></View><View style={s.onlineDot}><View style={s.onlineDotInner}/><Text style={s.onlineText}>READY</Text></View></View>
           <View style={s.importCard}>
             <Text style={s.importTitle}>↗  Reply to a message from any app</Text>
             <Text style={s.importHint}>In WhatsApp, Gmail, Messages or another app, tap Share and choose SnapReply AI. Your shared text will appear here automatically.</Text>
@@ -181,18 +182,20 @@ export default function App() {
             <View style={s.modeGrid}>
               {MODES.map(item => <TouchableOpacity key={item.id} onPress={() => {setMode(item.id);setResult('');setError('');}} style={[s.mode,mode===item.id&&s.modeSelected]}><Text style={[s.modeTitle,mode===item.id&&s.modeTitleSelected]}>{item.label}</Text><Text style={[s.modeHint,mode===item.id&&s.modeHintSelected]}>{item.hint}</Text></TouchableOpacity>)}
             </View>
-            <View style={s.sectionHead}><Text style={s.label}>YOUR MESSAGE</Text><Text style={s.counter}>{message.length}/4000</Text></View>
-            <TextInput value={message} onChangeText={v=>{setMessage(v.slice(0,4000));setError('');}} placeholder="Paste a message or type what you want help with…" placeholderTextColor="#9A94A8" multiline maxLength={4000} style={s.input} textAlignVertical="top" />
+            <View style={s.sectionHead}><Text style={s.label}>YOUR MESSAGE</Text><View style={s.counterGroup}>{message.length>0?<TouchableOpacity onPress={()=>{setMessage('');setResult('');setError('');}}><Text style={s.clearText}>Clear</Text></TouchableOpacity>:null}<Text style={s.counter}>{message.length}/4000</Text></View></View>
+            <TextInput value={message} onChangeText={v=>{setMessage(v.slice(0,4000));setError('');}} placeholder="Paste a message or type what you want help with…" placeholderTextColor="#9A94A8" multiline maxLength={4000} style={s.input} textAlignVertical="top" accessibilityLabel="Message to process" />
+            {!message?<View style={s.examples}><Text style={s.exampleLabel}>TRY AN EXAMPLE</Text><View style={s.exampleRow}><TouchableOpacity style={s.exampleChip} onPress={()=>setMessage("Hey, just checking if we're still on for tomorrow?")}><Text style={s.exampleText}>Casual check-in</Text></TouchableOpacity><TouchableOpacity style={s.exampleChip} onPress={()=>setMessage("Thank you for the update. I'll review this and get back to you shortly.")}><Text style={s.exampleText}>Work message</Text></TouchableOpacity></View></View>:null}
             {mode==='translate'&&<View style={s.languageWrap}><Text style={s.label}>TRANSLATE TO</Text><TextInput value={targetLanguage} onChangeText={setTargetLanguage} placeholder="e.g. Hindi, Spanish, French" placeholderTextColor="#9A94A8" style={s.languageInput} maxLength={40}/></View>}
             <Text style={s.label}>RESPONSE TONE</Text>
             <View style={s.tones}>{TONES.map(item=><TouchableOpacity key={item} onPress={()=>setTone(item)} style={[s.tone,tone===item&&s.toneSelected]}><Text style={[s.toneText,tone===item&&s.toneTextSelected]}>{item}</Text></TouchableOpacity>)}</View>
-            <TouchableOpacity style={[s.generate,loading&&s.generateDisabled]} onPress={generate} disabled={loading}>{loading?<ActivityIndicator color="#fff"/>:<Text style={s.generateText}>✦  {mode==='reply'?'Generate reply':mode==='explain'?'Explain message':mode==='summarize'?'Summarize message':'Translate message'}</Text>}</TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Generate with SnapReply AI" style={[s.generate,loading&&s.generateDisabled]} onPress={generate} disabled={loading}>{loading?<><ActivityIndicator color="#fff"/><Text style={s.generateText}>  Thinking…</Text></>:<Text style={s.generateText}>✦  {mode==='reply'?'Generate reply':mode==='explain'?'Explain message':mode==='summarize'?'Summarize message':'Translate message'}</Text>}</TouchableOpacity>
             <Text style={s.privacy}>Your text is sent only when you tap the button.</Text>
           </View>
           {error?<View style={s.errorBox}><Text style={s.errorText}>{error}</Text></View>:null}
-          {result?<View style={s.resultCard}><View style={s.resultHeader}><Text style={s.label}>YOUR RESULT</Text><Text style={s.resultTag}>READY</Text></View><Text style={s.resultText}>{result}</Text><View style={s.resultActions}>
+          {result?<View style={s.resultCard}><View style={s.resultHeader}><View><Text style={s.label}>YOUR RESULT</Text><Text style={s.resultCaption}>A clearer way to say it</Text></View><Text style={s.resultTag}>✓ READY</Text></View><Text style={s.resultText}>{result}</Text><View style={s.resultActions}>
             <TouchableOpacity onPress={shareReply} style={s.shareButton}><Text style={s.shareButtonText}>↗  Share reply</Text></TouchableOpacity>
             <TouchableOpacity onPress={copyResult} style={s.copyButton}><Text style={s.copyText}>▢  Copy</Text></TouchableOpacity>
+            <TouchableOpacity onPress={generate} disabled={loading} style={s.regenerateButton}><Text style={s.regenerateText}>↻</Text></TouchableOpacity>
           </View>
           <Text style={s.label}>OPEN READY-TO-SEND REPLY IN</Text>
           <View style={s.destinationRow}>
@@ -209,20 +212,22 @@ export default function App() {
 }
 
 const s=StyleSheet.create({
- safe:{flex:1,backgroundColor:'#F7F5FC'},center:{flex:1,alignItems:'center',justifyContent:'center'},
+ safe:{flex:1,backgroundColor:'#F8F7FC'},center:{flex:1,alignItems:'center',justifyContent:'center'},
  authContainer:{flexGrow:1,justifyContent:'center',padding:24,maxWidth:520,width:'100%',alignSelf:'center'},
  container:{padding:20,paddingTop:18,paddingBottom:36,maxWidth:720,width:'100%',alignSelf:'center'},
  topbar:{flexDirection:'row',alignItems:'center',marginBottom:34},logo:{width:44,height:44,borderRadius:14,backgroundColor:'#6D3BE8',alignItems:'center',justifyContent:'center'},
  logoText:{color:'#fff',fontSize:24,fontWeight:'800'},brand:{color:'#211936',fontSize:20,fontWeight:'800',marginLeft:10},brandAuth:{color:'#211936',fontSize:25,fontWeight:'900',marginTop:15,marginBottom:30},
  brandAccent:{color:'#7548E8'},signOut:{marginLeft:'auto',padding:9},signOutText:{color:'#7048D2',fontWeight:'800',fontSize:12},
  eyebrow:{fontSize:10,fontWeight:'800',letterSpacing:1.7,color:'#7957C8',marginBottom:10},title:{fontSize:32,lineHeight:40,fontWeight:'900',color:'#211936',letterSpacing:-1,marginTop:22},
- titleAccent:{color:'#7548E8'},subtitle:{fontSize:15,lineHeight:23,color:'#777184',marginTop:10,marginBottom:24,maxWidth:440},
+ titleAccent:{color:'#7548E8'},subtitle:{fontSize:15,lineHeight:23,color:'#777184',marginTop:10,marginBottom:18,maxWidth:440},
+ welcomeRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#211936',borderRadius:17,padding:15,marginBottom:16},welcomeTitle:{color:'#fff',fontSize:14,fontWeight:'900'},welcomeSub:{color:'#C9C1D8',fontSize:11,marginTop:4},onlineDot:{flexDirection:'row',alignItems:'center',backgroundColor:'#34294A',paddingHorizontal:10,paddingVertical:7,borderRadius:20,gap:6},onlineDotInner:{width:7,height:7,borderRadius:4,backgroundColor:'#62D49A'},onlineText:{fontSize:9,fontWeight:'900',color:'#D9D2E7',letterSpacing:1},
  card:{backgroundColor:'#fff',borderRadius:22,padding:18,borderWidth:1,borderColor:'#EEEAF5',shadowColor:'#26164A',shadowOpacity:0.05,shadowRadius:18,elevation:2},
  label:{fontSize:10,fontWeight:'900',letterSpacing:1.1,color:'#81798F',marginBottom:11},modeGrid:{flexDirection:'row',flexWrap:'wrap',gap:9,marginBottom:23},
  mode:{width:'48%',flexGrow:1,minHeight:75,padding:12,borderRadius:13,backgroundColor:'#F7F5FA',borderWidth:1,borderColor:'#F0EDF5'},
  modeSelected:{backgroundColor:'#F1EBFF',borderColor:'#9B7AEF'},modeTitle:{color:'#403750',fontWeight:'800',fontSize:13,marginBottom:5},
  modeTitleSelected:{color:'#6335D3'},modeHint:{color:'#898294',fontSize:10,lineHeight:15},modeHintSelected:{color:'#7359B2'},
- sectionHead:{flexDirection:'row',justifyContent:'space-between'},counter:{color:'#A39CAD',fontSize:10,marginBottom:11},
+ sectionHead:{flexDirection:'row',justifyContent:'space-between'},counterGroup:{flexDirection:'row',alignItems:'center',gap:12},clearText:{color:'#7048D2',fontSize:10,fontWeight:'800',marginBottom:11},counter:{color:'#A39CAD',fontSize:10,marginBottom:11},
+ examples:{marginTop:-8,marginBottom:18},exampleLabel:{fontSize:9,fontWeight:'900',letterSpacing:1,color:'#A39CAD',marginBottom:9},exampleRow:{flexDirection:'row',flexWrap:'wrap',gap:7},exampleChip:{borderWidth:1,borderColor:'#E8E2F0',borderRadius:20,paddingHorizontal:11,paddingVertical:8,backgroundColor:'#fff'},exampleText:{fontSize:10,color:'#655B78',fontWeight:'700'},
  input:{minHeight:135,backgroundColor:'#FBFAFD',borderColor:'#EAE5F1',borderWidth:1,borderRadius:14,padding:14,fontSize:14,lineHeight:21,color:'#29213A',marginBottom:20},
  languageWrap:{marginBottom:18},languageInput:{backgroundColor:'#FBFAFD',borderColor:'#EAE5F1',borderWidth:1,borderRadius:12,padding:13,color:'#29213A',marginBottom:4},
  tones:{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:21},tone:{borderWidth:1,borderColor:'#E8E2F0',borderRadius:24,paddingVertical:9,paddingHorizontal:14},
@@ -232,7 +237,8 @@ const s=StyleSheet.create({
  errorBox:{backgroundColor:'#FFF0F0',borderColor:'#F4CCCC',borderWidth:1,borderRadius:12,padding:13,marginTop:15},errorText:{color:'#A52A2A',fontSize:13,lineHeight:19,marginTop:10},
  resultCard:{backgroundColor:'#fff',borderRadius:20,padding:18,borderWidth:1,borderColor:'#EAE4F5',marginTop:18},resultHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
  resultTag:{color:'#32845A',backgroundColor:'#EAF8F0',fontSize:9,fontWeight:'900',borderRadius:20,paddingHorizontal:9,paddingVertical:5,overflow:'hidden'},
- resultText:{color:'#30283E',fontSize:15,lineHeight:23,marginTop:8},resultActions:{flexDirection:'row',alignItems:'center',gap:9,marginTop:16,marginBottom:20},shareButton:{backgroundColor:'#6D3BE8',paddingHorizontal:15,paddingVertical:11,borderRadius:10},shareButtonText:{color:'#fff',fontWeight:'800',fontSize:12},copyButton:{alignSelf:'flex-start',backgroundColor:'#F1EBFF',paddingHorizontal:14,paddingVertical:11,borderRadius:10},
+ resultCaption:{color:'#A39CAD',fontSize:10,marginTop:-5,marginBottom:8},resultText:{color:'#30283E',fontSize:15,lineHeight:24,marginTop:4,backgroundColor:'#FBFAFD',borderRadius:14,padding:14},resultActions:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:9,marginTop:16,marginBottom:20},
+ regenerateButton:{width:40,height:40,borderRadius:12,backgroundColor:'#F4F0FC',alignItems:'center',justifyContent:'center',marginLeft:'auto'},regenerateText:{fontSize:19,color:'#6335D3',fontWeight:'900'},shareButton:{backgroundColor:'#6D3BE8',paddingHorizontal:15,paddingVertical:11,borderRadius:10},shareButtonText:{color:'#fff',fontWeight:'800',fontSize:12},copyButton:{alignSelf:'flex-start',backgroundColor:'#F1EBFF',paddingHorizontal:14,paddingVertical:11,borderRadius:10},
  copyText:{color:'#6335D3',fontWeight:'800',fontSize:12},destinationRow:{flexDirection:'row',flexWrap:'wrap',gap:8},destinationButton:{backgroundColor:'#F4F0FC',borderWidth:1,borderColor:'#E6DDF8',paddingHorizontal:14,paddingVertical:10,borderRadius:10},destinationText:{color:'#6335D3',fontWeight:'800',fontSize:12},destinationNote:{color:'#9B95A5',fontSize:10,lineHeight:15,marginTop:9},importCard:{backgroundColor:'#F0EBFF',borderColor:'#DED3FF',borderWidth:1,borderRadius:16,padding:15,marginBottom:16},importTitle:{color:'#6335D3',fontWeight:'900',fontSize:13,marginBottom:6},importHint:{color:'#655B78',fontSize:11,lineHeight:17},footer:{textAlign:'center',color:'#AAA3B5',fontSize:11,marginTop:24},
  switchAuth:{alignItems:'center',padding:15},switchText:{color:'#6335D3',fontWeight:'800',fontSize:12}
 });
