@@ -10,7 +10,7 @@ const MODES = [
   { id: 'translate', label: 'Translate', hint: 'Translate into another language' },
 ];
 const TONES = ['Friendly', 'Professional', 'Casual', 'Polite'];
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+const API_URL = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : process.env.EXPO_PUBLIC_API_URL;
 
 export default function App() {
   const [session, setSession] = useState(null);
