@@ -68,6 +68,9 @@ module.exports = async function handler(req, res) {
   if (message.length > 4000) return send(res, 413, { error: "Message is too long. Maximum is 4,000 characters." });
   if (mode === "translate" && !targetLanguage) return send(res, 400, { error: "Enter a target language." });
 
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return send(res, 503, { error: "AI service is not configured yet." });
+
   try {
     const allowed = await consumeQuota(user.id);
     if (allowed !== true) return send(res, 429, { error: "You've reached today's free limit of 20 AI requests. Please try again tomorrow." });
@@ -75,9 +78,6 @@ module.exports = async function handler(req, res) {
     console.error("Usage quota check failed:", error.message);
     return send(res, 503, { error: "Usage protection is temporarily unavailable. Please try again later." });
   }
-
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return send(res, 503, { error: "AI service is not configured yet." });
 
   const instructions = {
     reply: "Write a suitable reply to the supplied message. Do not invent facts or claim the user has done something they have not.",
@@ -113,7 +113,7 @@ module.exports = async function handler(req, res) {
     if (typeof result !== "string" || !result.trim()) {
       return send(res, 502, { error: "The AI service returned an empty response. Please try again." });
     }
-    return send(res, 200, { result: result.trim(), remainingNote: "Daily free allowance: 20 requests." });
+    return send(res, 200, { result: result.trim() });
   } catch (error) {
     console.error("AI generation error:", error && error.message);
     return send(res, 500, { error: "Something went wrong. Please try again." });
