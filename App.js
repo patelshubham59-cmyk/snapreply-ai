@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, SafeAreaView, ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { ActivityIndicator, Alert, SafeAreaView, ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Share, Linking } from 'react-native';
+import { useShareIntent } from 'expo-share-intent';
 import * as Clipboard from 'expo-clipboard';
 import { restoreSession, signIn, signOut, signUp } from './src/auth';
 
@@ -27,6 +28,18 @@ export default function App() {
   const [result, setResult] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent();
+
+  useEffect(() => {
+    const incomingText = shareIntent?.text?.trim();
+    if (hasShareIntent && incomingText) {
+      setMessage(incomingText.slice(0, 4000));
+      setMode('reply');
+      setResult('');
+      setError('');
+      resetShareIntent();
+    }
+  }, [hasShareIntent, shareIntent, resetShareIntent]);
 
   useEffect(() => {
     restoreSession().then(setSession).catch(() => setSession(null)).finally(() => setAuthReady(true));
@@ -96,6 +109,24 @@ export default function App() {
     Alert.alert('Copied', 'Your result is on the clipboard.');
   }
 
+  async function shareReply() {
+    if (!result) return;
+    try { await Share.share({ title: 'SnapReply AI reply', message: result }); }
+    catch (e) { Alert.alert('Sharing unavailable', 'Please copy the reply and paste it into your messaging app.'); }
+  }
+
+  async function openReplyTarget(target) {
+    if (!result) return;
+    const body = encodeURIComponent(result);
+    const urls = {
+      whatsapp: `https://wa.me/?text=${body}`,
+      email: `mailto:?subject=${encodeURIComponent('Reply')}&body=${body}`,
+      sms: `sms:?body=${body}`,
+    };
+    try { await Linking.openURL(urls[target]); }
+    catch (e) { Alert.alert('App unavailable', 'That app could not be opened. Use Share reply to choose another app.'); }
+  }
+
   if (!authReady) {
     return <SafeAreaView style={s.safe}><View style={s.center}><ActivityIndicator size="large" color="#6D3BE8" /><Text style={s.subtitle}>Loading your secure session…</Text></View></SafeAreaView>;
   }
@@ -141,6 +172,10 @@ export default function App() {
           <Text style={s.eyebrow}>COMMUNICATE WITH CONFIDENCE</Text>
           <Text style={s.title}>Your messages.{ '\n' }<Text style={s.titleAccent}>Better responses.</Text></Text>
           <Text style={s.subtitle}>Write clearly, understand faster, and find the right words.</Text>
+          <View style={s.importCard}>
+            <Text style={s.importTitle}>↗  Reply to a message from any app</Text>
+            <Text style={s.importHint}>In WhatsApp, Gmail, Messages or another app, tap Share and choose SnapReply AI. Your shared text will appear here automatically.</Text>
+          </View>
           <View style={s.card}>
             <Text style={s.label}>WHAT WOULD YOU LIKE TO DO?</Text>
             <View style={s.modeGrid}>
@@ -155,7 +190,17 @@ export default function App() {
             <Text style={s.privacy}>Your text is sent only when you tap the button.</Text>
           </View>
           {error?<View style={s.errorBox}><Text style={s.errorText}>{error}</Text></View>:null}
-          {result?<View style={s.resultCard}><View style={s.resultHeader}><Text style={s.label}>YOUR RESULT</Text><Text style={s.resultTag}>READY</Text></View><Text style={s.resultText}>{result}</Text><TouchableOpacity onPress={copyResult} style={s.copyButton}><Text style={s.copyText}>▢  Copy result</Text></TouchableOpacity></View>:null}
+          {result?<View style={s.resultCard}><View style={s.resultHeader}><Text style={s.label}>YOUR RESULT</Text><Text style={s.resultTag}>READY</Text></View><Text style={s.resultText}>{result}</Text><View style={s.resultActions}>
+            <TouchableOpacity onPress={shareReply} style={s.shareButton}><Text style={s.shareButtonText}>↗  Share reply</Text></TouchableOpacity>
+            <TouchableOpacity onPress={copyResult} style={s.copyButton}><Text style={s.copyText}>▢  Copy</Text></TouchableOpacity>
+          </View>
+          <Text style={s.label}>OPEN READY-TO-SEND REPLY IN</Text>
+          <View style={s.destinationRow}>
+            <TouchableOpacity onPress={() => openReplyTarget('whatsapp')} style={s.destinationButton}><Text style={s.destinationText}>WhatsApp</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => openReplyTarget('email')} style={s.destinationButton}><Text style={s.destinationText}>Email</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => openReplyTarget('sms')} style={s.destinationButton}><Text style={s.destinationText}>SMS</Text></TouchableOpacity>
+          </View>
+          <Text style={s.destinationNote}>Review the message in the other app and tap Send yourself.</Text></View>:null}
           <Text style={s.footer}>Made to make every message better.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -187,7 +232,7 @@ const s=StyleSheet.create({
  errorBox:{backgroundColor:'#FFF0F0',borderColor:'#F4CCCC',borderWidth:1,borderRadius:12,padding:13,marginTop:15},errorText:{color:'#A52A2A',fontSize:13,lineHeight:19,marginTop:10},
  resultCard:{backgroundColor:'#fff',borderRadius:20,padding:18,borderWidth:1,borderColor:'#EAE4F5',marginTop:18},resultHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
  resultTag:{color:'#32845A',backgroundColor:'#EAF8F0',fontSize:9,fontWeight:'900',borderRadius:20,paddingHorizontal:9,paddingVertical:5,overflow:'hidden'},
- resultText:{color:'#30283E',fontSize:15,lineHeight:23,marginTop:8},copyButton:{alignSelf:'flex-start',backgroundColor:'#F1EBFF',paddingHorizontal:14,paddingVertical:10,borderRadius:10,marginTop:16},
- copyText:{color:'#6335D3',fontWeight:'800',fontSize:12},footer:{textAlign:'center',color:'#AAA3B5',fontSize:11,marginTop:24},
+ resultText:{color:'#30283E',fontSize:15,lineHeight:23,marginTop:8},resultActions:{flexDirection:'row',alignItems:'center',gap:9,marginTop:16,marginBottom:20},shareButton:{backgroundColor:'#6D3BE8',paddingHorizontal:15,paddingVertical:11,borderRadius:10},shareButtonText:{color:'#fff',fontWeight:'800',fontSize:12},copyButton:{alignSelf:'flex-start',backgroundColor:'#F1EBFF',paddingHorizontal:14,paddingVertical:11,borderRadius:10},
+ copyText:{color:'#6335D3',fontWeight:'800',fontSize:12},destinationRow:{flexDirection:'row',flexWrap:'wrap',gap:8},destinationButton:{backgroundColor:'#F4F0FC',borderWidth:1,borderColor:'#E6DDF8',paddingHorizontal:14,paddingVertical:10,borderRadius:10},destinationText:{color:'#6335D3',fontWeight:'800',fontSize:12},destinationNote:{color:'#9B95A5',fontSize:10,lineHeight:15,marginTop:9},importCard:{backgroundColor:'#F0EBFF',borderColor:'#DED3FF',borderWidth:1,borderRadius:16,padding:15,marginBottom:16},importTitle:{color:'#6335D3',fontWeight:'900',fontSize:13,marginBottom:6},importHint:{color:'#655B78',fontSize:11,lineHeight:17},footer:{textAlign:'center',color:'#AAA3B5',fontSize:11,marginTop:24},
  switchAuth:{alignItems:'center',padding:15},switchText:{color:'#6335D3',fontWeight:'800',fontSize:12}
 });
