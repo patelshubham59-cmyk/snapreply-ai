@@ -45,7 +45,8 @@ This is still a development build, not a production-ready public service. Before
 - Add per-IP abuse controls and monitoring in addition to per-user quotas.
 - Configure provider spend alerts/limits and test quota enforcement.
 - Publish a privacy and retention policy; avoid storing message content unless users explicitly choose to save it.
-- Add automated tests, verify a deployment, and complete Android device testing.
+- Keep expanding automated tests; the Vercel build now runs API tests, Expo dependency validation, Android native-project generation, and the web export before deployment.
+- Complete a real Android device test of incoming share intents, sign-in, AI generation, and outgoing sharing before public launch.
 - Implement secure account, history, subscription, and payment flows before monetization.
 
 Never commit API keys, Supabase secret keys, payment secrets, or real user messages.
