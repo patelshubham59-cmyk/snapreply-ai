@@ -20,7 +20,7 @@ function request(body, method = 'POST', authorization = 'Bearer test-user-token'
 function setServerEnv() {
   process.env.SUPABASE_URL = 'https://example.supabase.co';
   process.env.SUPABASE_PUBLISHABLE_KEY = 'test-publishable-key';
-  process.env.SUPABASE_SECRET_KEY = 'test-secret-key';
+  process.env.SUPABASE_SECRET_KEY = 'sb_secret_test-key';
   process.env.GROQ_API_KEY = 'test-groq-key';
   delete process.env.GROQ_MODEL;
 }
@@ -74,6 +74,8 @@ test('returns a generated reply after authentication and quota approval', async 
     assert.equal(res.body.result, 'Thanks for letting me know!');
     assert.equal(calls.length, 3);
     assert.equal(calls[2].options.headers.Authorization, 'Bearer test-groq-key');
+    assert.equal(calls[1].options.headers.apikey, 'sb_secret_test-key');
+    assert.equal(calls[1].options.headers.Authorization, undefined);
     assert.equal(JSON.parse(calls[1].options.body).p_user_id, 'user-123');
   } finally {
     global.fetch = originalFetch;
