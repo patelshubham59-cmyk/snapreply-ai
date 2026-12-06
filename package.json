@@ -21,7 +21,7 @@
     "expo-linking": "~8.0.8"
   },
   "overrides": {
-    "expo-linking": "~8.0.12",
+    "expo-linking": "$expo-linking",
     "expo-constants": "~18.0.14"
   }
 }
