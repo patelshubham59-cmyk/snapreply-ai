@@ -19,6 +19,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Run backend API tests
+        run: npm test
       - name: Check Expo dependencies
         run: npx expo-doctor
       - name: Generate Android native project
