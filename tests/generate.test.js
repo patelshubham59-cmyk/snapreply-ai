@@ -105,3 +105,32 @@ test('stops generation when the daily quota is exhausted', async () => {
     global.fetch = originalFetch;
   }
 });
+
+test('keeps bearer auth for legacy Supabase service-role JWT keys', async () => {
+  setServerEnv();
+  const legacyKey = 'eyJheader.eyJpayload.signature';
+  process.env.SUPABASE_SECRET_KEY = legacyKey;
+  const originalFetch = global.fetch;
+  let quotaHeaders;
+  global.fetch = async (url, options = {}) => {
+    if (String(url).endsWith('/auth/v1/user')) {
+      return { ok: true, status: 200, json: async () => ({ id: 'user-123' }) };
+    }
+    if (String(url).endsWith('/rest/v1/rpc/consume_snapreply_quota')) {
+      quotaHeaders = options.headers;
+      return { ok: true, status: 200, json: async () => true };
+    }
+    if (String(url).includes('api.groq.com')) {
+      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'Done.' } }] }) };
+    }
+    throw new Error('Unexpected URL: ' + url);
+  };
+  const res = mockResponse();
+  try {
+    await handler(request({ mode: 'reply', message: 'Hello' }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(quotaHeaders.Authorization, 'Bearer ' + legacyKey);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
