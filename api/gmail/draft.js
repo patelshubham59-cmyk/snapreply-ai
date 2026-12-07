@@ -24,7 +24,8 @@ module.exports = async function handler(req, res) {
     if (to.length > 254 || subject.trim().length < 1 || subject.length > 200 || body.trim().length < 1 || body.length > 12000) return json(res, 400, { error: "Add a subject and message. Keep the subject under 200 characters and message under 12,000 characters." });
     if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to.trim())) return json(res, 400, { error: "Enter a valid recipient email address, or leave it blank." });
 
-    const connection = await rpc("snapreply_gmail_get_connection", { p_user_id: user.id });
+    const rows = await rpc("snapreply_gmail_get_connection", { p_user_id: user.id });
+    const connection = Array.isArray(rows) ? rows[0] : rows;
     if (!connection || !connection.encrypted_refresh_token) return json(res, 409, { error: "Connect Gmail before creating a draft." });
     const refreshToken = decryptToken(connection.encrypted_refresh_token);
     const tokens = await postGoogleToken({ refresh_token: refreshToken, grant_type: "refresh_token" });
