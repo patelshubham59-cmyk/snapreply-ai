@@ -31,7 +31,7 @@ create or replace function public.snapreply_gmail_create_state(
 language plpgsql security definer set search_path = ''
 as $$
 begin
-  if auth.jwt() ->> 'role' <> 'service_role' or p_user_id is null or length(p_nonce_hash) <> 64 then
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' or p_user_id is null or length(p_nonce_hash) <> 64 then
     raise exception 'not authorized';
   end if;
   delete from private.snapreply_gmail_oauth_states where expires_at < now();
@@ -46,7 +46,7 @@ language plpgsql security definer set search_path = ''
 as $$
 declare v_user_id uuid;
 begin
-  if auth.jwt() ->> 'role' <> 'service_role' then raise exception 'not authorized'; end if;
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then raise exception 'not authorized'; end if;
   delete from private.snapreply_gmail_oauth_states
   where nonce_hash = p_nonce_hash and expires_at > now()
   returning user_id into v_user_id;
@@ -60,7 +60,7 @@ create or replace function public.snapreply_gmail_save_connection(
 language plpgsql security definer set search_path = ''
 as $$
 begin
-  if auth.jwt() ->> 'role' <> 'service_role' or p_user_id is null
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' or p_user_id is null
      or p_email is null or length(p_email) > 254
      or p_encrypted_refresh_token is null or length(p_encrypted_refresh_token) > 10000 then
     raise exception 'not authorized or invalid connection';
@@ -79,7 +79,7 @@ returns table(email text, encrypted_refresh_token text)
 language plpgsql security definer set search_path = ''
 as $$
 begin
-  if auth.jwt() ->> 'role' <> 'service_role' or p_user_id is null then
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' or p_user_id is null then
     raise exception 'not authorized';
   end if;
   return query
