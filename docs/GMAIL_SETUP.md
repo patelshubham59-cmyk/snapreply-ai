@@ -13,7 +13,7 @@ This integration creates Gmail drafts only. It does not send email and does not 
    `https://YOUR-VERCEL-DOMAIN/api/gmail/callback`
 7. Save the Client ID and Client Secret in a password manager. Never put them in GitHub or the mobile app.
 
-The requested scopes are `openid`, `email`, and `https://www.googleapis.com/auth/gmail.compose`. This is a compose/draft permission; the app does not request the Gmail send or read scopes. Google may require consent-screen review before external public users can use a sensitive Gmail scope.
+The requested scopes are `openid`, `email`, and `https://www.googleapis.com/auth/gmail.compose`. This is a compose/draft permission; the app does not request the Gmail send or read scopes. `gmail.compose` is a restricted Gmail scope. Google verification is required before public distribution, and because this server stores refresh tokens and accesses Gmail on the user's behalf, Google may require a security assessment as part of verification. Check the current Google Workspace API User Data Policy before launch. In OAuth Testing mode, authorizations and refresh tokens can expire after seven days for scopes like this.
 
 ## 2. Add server-only Vercel environment variables
 
