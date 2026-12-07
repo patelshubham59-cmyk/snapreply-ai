@@ -13,7 +13,8 @@ test("Gmail OAuth state round-trips and includes a user-bound nonce", () => {
 
 test("Gmail OAuth state rejects tampering", () => {
   const state = makeState({ uid: "user-1", nonce: "n", exp: Math.floor(Date.now() / 1000) + 300 });
-  assert.throws(() => readState(state.slice(0, -1) + (state.endsWith("a") ? "b" : "a")), /Invalid OAuth state/);
+  const tampered = (state[0] === "a" ? "b" : "a") + state.slice(1);
+  assert.throws(() => readState(tampered), /Invalid OAuth state/);
 });
 
 test("Gmail OAuth state rejects expired payloads", () => {
