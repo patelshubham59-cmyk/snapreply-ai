@@ -1,5 +1,5 @@
 const crypto = require("node:crypto");
-const { readState, rpc, postGoogleToken, encryptToken, gmailConfig } = require("./_lib");
+const { readState, rpc, postGoogleToken, encryptToken } = require("./_lib");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
@@ -8,24 +8,21 @@ module.exports = async function handler(req, res) {
   }
   let returnTo = "snapreplyai://gmail-connected";
   try {
-    if (req.query.error) throw new Error("Gmail permission was not granted. You can try connecting again.");
     const state = readState(req.query.state);
     returnTo = state.returnTo || returnTo;
-    const config = gmailConfig();
+    if (req.query.error) throw new Error("Gmail permission was not granted. You can try connecting again.");
     const nonceHash = crypto.createHash("sha256").update(state.nonce).digest("hex");
     const userId = await rpc("snapreply_gmail_consume_state", { p_nonce_hash: nonceHash });
     if (userId !== state.uid) throw new Error("This Gmail connection request has expired. Please try again.");
 
     const tokens = await postGoogleToken({ code: String(req.query.code || ""), grant_type: "authorization_code" });
-    if (!tokens.refresh_token) {
-      throw new Error("Google did not return a refresh token. Please disconnect SnapReply AI in your Google Account settings, then connect again.");
-    }
+    if (!tokens.refresh_token) throw new Error("Google did not return a refresh token. Revoke the old SnapReply AI grant in your Google Account settings, then connect again.");
     const profileResponse = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
       headers: { Authorization: "Bearer " + tokens.access_token }
     });
     if (!profileResponse.ok) throw new Error("Could not verify the connected Google account.");
     const profile = await profileResponse.json();
-    if (!profile || typeof profile.email !== "string" || !profile.email_verified) {
+    if (!profile || typeof profile.email !== "string" || !(profile.verified_email === true || profile.email_verified === true)) {
       throw new Error("Google did not provide a verified email address.");
     }
     await rpc("snapreply_gmail_save_connection", {
