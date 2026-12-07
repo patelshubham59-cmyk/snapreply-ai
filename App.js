@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, SafeAreaView, ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Share, Linking } from 'react-native';
+import { ActivityIndicator, Alert, AppState, SafeAreaView, ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Share, Linking } from 'react-native';
 import { useShareIntent } from './src/shareIntent';
 import * as Clipboard from 'expo-clipboard';
 import { restoreSession, signIn, signOut, signUp } from './src/auth';
@@ -28,6 +28,12 @@ export default function App() {
   const [result, setResult] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [gmailConnected, setGmailConnected] = useState(false);
+  const [gmailAddress, setGmailAddress] = useState('');
+  const [gmailBusy, setGmailBusy] = useState(false);
+  const [gmailTo, setGmailTo] = useState('');
+  const [gmailSubject, setGmailSubject] = useState('Quick reply');
+  const [gmailNotice, setGmailNotice] = useState('');
   const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent();
 
   useEffect(() => {
@@ -46,6 +52,67 @@ export default function App() {
   }, []);
 
   const selectedMode = useMemo(() => MODES.find(item => item.id === mode), [mode]);
+
+  async function refreshGmailStatus(activeSession = session) {
+    if (!activeSession?.access_token || !API_URL) return;
+    try {
+      const response = await fetch(API_URL.replace(/\/$/, '') + '/api/gmail/status', {
+        headers: { Authorization: 'Bearer ' + activeSession.access_token }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        setGmailConnected(Boolean(data.connected));
+        setGmailAddress(data.email || '');
+      }
+    } catch { /* Keep the last known connection status if offline. */ }
+  }
+
+  useEffect(() => {
+    if (!session) { setGmailConnected(false); setGmailAddress(''); return; }
+    refreshGmailStatus(session);
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') refreshGmailStatus(session);
+    });
+    return () => subscription.remove();
+  }, [session]);
+  
+  async function connectGmail() {
+    if (!session?.access_token || !API_URL) return;
+    setGmailBusy(true); setGmailNotice('');
+    try {
+      const returnTo = Platform.OS === 'web' && typeof window !== 'undefined'
+        ? window.location.origin + '/?gmail=connected'
+        : 'snapreplyai://gmail-connected';
+      const response = await fetch(API_URL.replace(/\/$/, '') + '/api/gmail/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ returnTo })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.authorizationUrl) throw new Error(data.error || 'Could not start Gmail connection.');
+      await Linking.openURL(data.authorizationUrl);
+      setGmailNotice('Complete Google permission in your browser, then return to SnapReply AI.');
+    } catch (e) {
+      setGmailNotice(e.message || 'Gmail connection could not be started.');
+    } finally { setGmailBusy(false); }
+  }
+
+  async function createGmailDraft() {
+    if (!result || !session?.access_token || !API_URL) return;
+    setGmailBusy(true); setGmailNotice('');
+    try {
+      const response = await fetch(API_URL.replace(/\/$/, '') + '/api/gmail/draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ to: gmailTo.trim(), subject: gmailSubject.trim(), body: result })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Could not create Gmail draft.');
+      setGmailNotice('Draft saved in ' + (gmailAddress || 'your Gmail') + '. It has not been sent.');
+      Alert.alert('Gmail draft created', 'Your message is saved as a draft. Open Gmail to review and send it.');
+    } catch (e) { setGmailNotice(e.message || 'Gmail draft could not be created.'); }
+    finally { setGmailBusy(false); }
+  }
 
   async function handleAuth() {
     if (!email.trim() || !password) { setAuthError('Enter your email and password.'); return; }
@@ -173,6 +240,22 @@ export default function App() {
           <Text style={s.title}>Your messages.{ '\n' }<Text style={s.titleAccent}>Better responses.</Text></Text>
           <Text style={s.subtitle}>Write clearly, understand faster, and find the right words.</Text>
           <View style={s.welcomeRow}><View><Text style={s.welcomeTitle}>Ready when you are</Text><Text style={s.welcomeSub}>Your personal communication copilot</Text></View><View style={s.onlineDot}><View style={s.onlineDotInner}/><Text style={s.onlineText}>READY</Text></View></View>
+          <View style={s.card}>
+            <Text style={s.label}>GMAIL DRAFTS</Text>
+            {gmailConnected ? (
+              <>
+                <Text style={s.welcomeSub}>Connected: {gmailAddress}</Text>
+                <TextInput value={gmailTo} onChangeText={setGmailTo} keyboardType="email-address" autoCapitalize="none" placeholder="Recipient email (optional)" placeholderTextColor="#9A94A8" style={s.languageInput}/>
+                <TextInput value={gmailSubject} onChangeText={setGmailSubject} placeholder="Email subject" placeholderTextColor="#9A94A8" style={s.languageInput}/>
+                <Text style={s.privacy}>Generate a reply, then save it as a Gmail draft. SnapReply will not send it.</Text>
+                {result ? <TouchableOpacity style={s.generate} onPress={createGmailDraft} disabled={gmailBusy}>{gmailBusy ? <ActivityIndicator color="#fff"/> : <Text style={s.generateText}>Save result as Gmail draft</Text>}</TouchableOpacity> : null}
+              </>
+            ) : (
+              <TouchableOpacity style={s.generate} onPress={connectGmail} disabled={gmailBusy}>{gmailBusy ? <ActivityIndicator color="#fff"/> : <Text style={s.generateText}>Connect Gmail securely</Text>}</TouchableOpacity>
+            )}
+            {gmailNotice ? <Text style={s.destinationNote}>{gmailNotice}</Text> : null}
+            <Text style={s.privacy}>Draft-only permission. SnapReply cannot send email with this connection.</Text>
+          </View>
           <View style={s.importCard}>
             <Text style={s.importTitle}>↗  Reply to a message from any app</Text>
             <Text style={s.importHint}>In WhatsApp, Gmail, Messages or another app, tap Share and choose SnapReply AI. Your shared text will appear here automatically.</Text>
