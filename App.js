@@ -245,6 +245,8 @@ export default function App() {
             {gmailConnected ? (
               <>
                 <Text style={s.welcomeSub}>Connected: {gmailAddress}</Text>
+                <TouchableOpacity style={[s.generate,{marginTop:10}]} onPress={connectGmail} disabled={gmailBusy}>{gmailBusy ? <ActivityIndicator color="#fff"/> : <Text style={s.generateText}>Refresh Gmail permissions</Text>}</TouchableOpacity>
+                <Text style={s.privacy}>Google previously connected without draft permission. Tap above and approve the requested Gmail compose permission.</Text>
                 <TextInput value={gmailTo} onChangeText={setGmailTo} keyboardType="email-address" autoCapitalize="none" placeholder="Recipient email (optional)" placeholderTextColor="#9A94A8" style={s.languageInput}/>
                 <TextInput value={gmailSubject} onChangeText={setGmailSubject} placeholder="Email subject" placeholderTextColor="#9A94A8" style={s.languageInput}/>
                 <Text style={s.privacy}>Generate a reply, then save it as a Gmail draft. SnapReply will not send it.</Text>
