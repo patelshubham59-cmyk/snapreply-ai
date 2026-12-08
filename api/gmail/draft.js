@@ -36,7 +36,7 @@ module.exports = async function handler(req, res) {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error("Gmail draft creation failed:", response.status, data.error && data.error.status);
+      console.error("Gmail draft creation failed:", response.status, data.error && data.error.status, data.error && data.error.message, Array.isArray(data.error && data.error.errors) ? data.error.errors.map(item => item.reason).join(",") : "");
       return json(res, 502, { error: "Gmail could not create the draft. Please reconnect Gmail and try again." });
     }
     return json(res, 201, { created: true, draftId: data.id });
