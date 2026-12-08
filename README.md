@@ -38,6 +38,12 @@ Apply the migrations in timestamp order to the dedicated SnapReply Supabase proj
 
 Do not run this migration against the separate FilmForge project unless you explicitly decide to share the projects.
 
+## Release preparation documents
+
+- [Privacy Policy](https://snapreply-ai.vercel.app/privacy-policy.html) — publish this page and keep it aligned with actual data practices.
+- [Android release checklist](docs/ANDROID_RELEASE_CHECKLIST.md) — device testing, security, compliance, and Play Store release gates.
+- [Play Store listing draft](docs/PLAY_STORE_LISTING.md) — draft store copy; not a claim that the app is published.
+
 ## Before public launch
 
 This is still a development build, not a production-ready public service. Before enabling public traffic:
